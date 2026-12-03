@@ -80,6 +80,12 @@ There are the version correspondence between client and Nebula:
 |      3.x       |        3.x        |
 |  3.0-SNAPSHOT  |      nightly      |
 
+## Date and time value equality
+
+`TimeWrapper.equals` compares all UTC time components, including seconds and microseconds.
+`DateTimeWrapper.equals` also compares the year, month, and day. The timezone offset controls
+local-time presentation and does not affect equality or hash codes.
+
 ## Graph client example
 
 To connect to the `nebula-graphd` process of Nebula Graph:
