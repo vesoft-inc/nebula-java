@@ -467,6 +467,81 @@ public class TestData {
     }
 
     @Test
+    public void testTimeEqualityIncludesSeconds() {
+        assertDifferent(new TimeWrapper(new Time((byte) 10, (byte) 30, (byte) 20, 100)),
+                new TimeWrapper(new Time((byte) 10, (byte) 30, (byte) 21, 100)));
+    }
+
+    @Test
+    public void testTimeEqualityIncludesMicroseconds() {
+        assertDifferent(new TimeWrapper(new Time((byte) 10, (byte) 30, (byte) 20, 100)),
+                new TimeWrapper(new Time((byte) 10, (byte) 30, (byte) 20, 101)));
+    }
+
+    @Test
+    public void testDateTimeEqualityIncludesSeconds() {
+        assertDifferent(new DateTimeWrapper(new DateTime((short) 2020, (byte) 10, (byte) 10,
+                        (byte) 10, (byte) 30, (byte) 20, 100)),
+                new DateTimeWrapper(new DateTime((short) 2020, (byte) 10, (byte) 10,
+                        (byte) 10, (byte) 30, (byte) 21, 100)));
+    }
+
+    @Test
+    public void testDateTimeEqualityIncludesMicroseconds() {
+        assertDifferent(new DateTimeWrapper(new DateTime((short) 2020, (byte) 10, (byte) 10,
+                        (byte) 10, (byte) 30, (byte) 20, 100)),
+                new DateTimeWrapper(new DateTime((short) 2020, (byte) 10, (byte) 10,
+                        (byte) 10, (byte) 30, (byte) 20, 101)));
+    }
+
+    @Test
+    public void testTimeEqualityComponents() {
+        TimeWrapper time = new TimeWrapper(new Time((byte) 10, (byte) 30, (byte) 20, 100));
+        TimeWrapper equal = new TimeWrapper(new Time((byte) 10, (byte) 30, (byte) 20, 100));
+        equal.setTimezoneOffset(28800);
+        Assert.assertEquals(time, time);
+        Assert.assertEquals(time, equal);
+        Assert.assertEquals(equal, time);
+        Assert.assertEquals(time.hashCode(), equal.hashCode());
+        assertDifferent(time, null);
+        assertDifferent(time, "10:30:20.000100");
+        assertDifferent(time,
+                new TimeWrapper(new Time((byte) 11, (byte) 30, (byte) 20, 100)));
+        assertDifferent(time,
+                new TimeWrapper(new Time((byte) 10, (byte) 31, (byte) 20, 100)));
+    }
+
+    @Test
+    public void testDateTimeEqualityComponents() {
+        DateTimeWrapper dateTime = new DateTimeWrapper(new DateTime((short) 2020, (byte) 10,
+                (byte) 10, (byte) 10, (byte) 30, (byte) 20, 100));
+        DateTimeWrapper equal = new DateTimeWrapper(new DateTime((short) 2020, (byte) 10,
+                (byte) 10, (byte) 10, (byte) 30, (byte) 20, 100));
+        equal.setTimezoneOffset(28800);
+        Assert.assertEquals(dateTime, dateTime);
+        Assert.assertEquals(dateTime, equal);
+        Assert.assertEquals(equal, dateTime);
+        Assert.assertEquals(dateTime.hashCode(), equal.hashCode());
+        assertDifferent(dateTime, null);
+        assertDifferent(dateTime, "2020-10-10T10:30:20.000100");
+        assertDifferent(dateTime, new DateTimeWrapper(new DateTime((short) 2021, (byte) 10,
+                (byte) 10, (byte) 10, (byte) 30, (byte) 20, 100)));
+        assertDifferent(dateTime, new DateTimeWrapper(new DateTime((short) 2020, (byte) 11,
+                (byte) 10, (byte) 10, (byte) 30, (byte) 20, 100)));
+        assertDifferent(dateTime, new DateTimeWrapper(new DateTime((short) 2020, (byte) 10,
+                (byte) 11, (byte) 10, (byte) 30, (byte) 20, 100)));
+        assertDifferent(dateTime, new DateTimeWrapper(new DateTime((short) 2020, (byte) 10,
+                (byte) 10, (byte) 11, (byte) 30, (byte) 20, 100)));
+        assertDifferent(dateTime, new DateTimeWrapper(new DateTime((short) 2020, (byte) 10,
+                (byte) 10, (byte) 10, (byte) 31, (byte) 20, 100)));
+    }
+
+    private void assertDifferent(Object first, Object second) {
+        Assert.assertNotEquals(first, second);
+        Assert.assertNotEquals(second, first);
+    }
+
+    @Test
     public void testToString() {
         try {
             // test node
