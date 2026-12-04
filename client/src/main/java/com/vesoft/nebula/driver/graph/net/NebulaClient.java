@@ -79,7 +79,8 @@ public class NebulaClient implements Serializable {
 
     public synchronized ResultSet execute(String gql, long requestTimeout) throws IOErrorException {
         checkClosed();
-        return new ResultSet(connection.execute(sessionId, gql, requestTimeout));
+        long finalRequestTimeout = requestTimeout > 0 ? requestTimeout : DEFAULT_MAX_TIMEOUT_MS;
+        return new ResultSet(connection.execute(sessionId, gql, finalRequestTimeout));
     }
 
     /**
