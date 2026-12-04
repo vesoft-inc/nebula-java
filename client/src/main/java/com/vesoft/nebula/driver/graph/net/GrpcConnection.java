@@ -144,8 +144,8 @@ public class GrpcConnection extends Connection {
         if (options == null) {
             return "null";
         }
-        StringBuilder json = new StringBuilder("{");
-        boolean first = true;
+        StringBuilder json  = new StringBuilder("{");
+        boolean       first = true;
         for (Entry<String, Object> entry : options.entrySet()) {
             if (!first) {
                 json.append(',');

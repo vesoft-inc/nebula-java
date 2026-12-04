@@ -10,7 +10,7 @@ public class Constants {
     static final int     DEFAULT_MAX_CLIENT_SIZE            = 10;
     static final int     DEFAULT_MIN_CLIENT_SIZE            = 1;
     static final long    DEFAULT_CONNECT_TIMEOUT_MS         = 3 * 1000; // 3 seconds
-    static final long    DEFAULT_REQUEST_TIMEOUT_MS         = 60 * 1000; // 1 minute
+    static final long    DEFAULT_REQUEST_TIMEOUT_MS         = 0; // 0 means no timeout
     static final long    DEFAULT_MAX_TIMEOUT_MS             = Integer.MAX_VALUE; // about 25 day
     static final long    DEFAULT_MAX_PING_TIMEOUT_MS        = 10 * 60 * 1000;
     static final long    DEFAULT_PING_TIMEOUT_MS            = 1000L;

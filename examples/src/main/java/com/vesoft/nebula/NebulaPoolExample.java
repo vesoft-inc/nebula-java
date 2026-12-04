@@ -69,6 +69,7 @@ public class NebulaPoolExample {
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
+                    failed.incrementAndGet();
                 } finally {
                     countDownLatch.countDown();
                     if (client != null) {

@@ -289,7 +289,7 @@ public class NebulaPool implements Serializable {
          * @return NebulaPool.Builder
          */
         public Builder withRequestTimeoutMills(long requestTimeoutMills) {
-            if (requestTimeoutMills <= 0
+            if (requestTimeoutMills < 0
                 || requestTimeoutMills > Constants.DEFAULT_MAX_TIMEOUT_MS) {
                 this.requestTimeoutMills = Constants.DEFAULT_MAX_TIMEOUT_MS;
             } else {
