@@ -16,6 +16,7 @@ import static com.vesoft.nebula.driver.graph.net.Constants.DEFAULT_SCAN_PARALLEL
 
 import com.vesoft.nebula.driver.graph.data.HostAddress;
 import com.vesoft.nebula.driver.graph.data.ResultSet;
+import com.vesoft.nebula.driver.graph.data.StreamingResultSet;
 import com.vesoft.nebula.driver.graph.data.ValueWrapper;
 import com.vesoft.nebula.driver.graph.exception.AuthFailedException;
 import com.vesoft.nebula.driver.graph.exception.IOErrorException;
@@ -81,6 +82,21 @@ public class NebulaClient implements Serializable {
         checkClosed();
         long finalRequestTimeout = requestTimeout > 0 ? requestTimeout : DEFAULT_MAX_TIMEOUT_MS;
         return new ResultSet(connection.execute(sessionId, gql, finalRequestTimeout));
+    }
+
+    /**
+     * Execute a query and consume its rows batch-by-batch without buffering the complete result.
+     * The returned result must be fully consumed or closed before this client can be reused.
+     */
+    public StreamingResultSet streamingExecute(String gql) throws IOErrorException {
+        return streamingExecute(gql, builder.requestTimeoutMills);
+    }
+
+    public synchronized StreamingResultSet streamingExecute(String gql, long requestTimeout)
+            throws IOErrorException {
+        checkClosed();
+        long finalRequestTimeout = requestTimeout > 0 ? requestTimeout : DEFAULT_MAX_TIMEOUT_MS;
+        return connection.streamingExecute(sessionId, gql, finalRequestTimeout);
     }
 
     /**
@@ -159,11 +175,13 @@ public class NebulaClient implements Serializable {
         if (!isClosed) {
             isClosed = true;
             if (connection != null) {
+                connection.closeActiveStream();
                 try {
                     connection.execute(sessionId, "SESSION CLOSE", closeTimeout);
-                    connection.close();
                 } catch (Exception e) {
                     logger.warn("signout failed,", e);
+                } finally {
+                    connection.close();
                 }
             }
             connection = null;
@@ -177,6 +195,10 @@ public class NebulaClient implements Serializable {
      */
     public boolean isClosed() {
         return isClosed;
+    }
+
+    public boolean hasActiveStreamingResult() {
+        return connection != null && connection.hasActiveStream();
     }
 
     /**

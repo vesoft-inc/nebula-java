@@ -6,24 +6,18 @@
 package com.vesoft.nebula.driver.graph.decode;
 
 import com.vesoft.nebula.driver.graph.data.ValueWrapper;
-import com.vesoft.nebula.driver.graph.decode.datatype.DataType;
-import com.vesoft.nebula.driver.graph.decode.datatype.ValueTypeParser;
-import com.vesoft.nebula.driver.graph.decode.struct.ResultGraphSchemas;
-import com.vesoft.nebula.proto.graph.ValueType;
 import com.vesoft.nebula.proto.graph.VectorBatch;
 import com.vesoft.nebula.proto.graph.VectorResultTable;
-import java.nio.ByteOrder;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class ResultTable {
 
-    private final VectorResultTable resultTable;
-    private       ByteOrder         byteOrder;
-    private       ValueParser       parser;
-    private       int               numBatches;
-    private final List<String>      columnNames          = new ArrayList<>();
-    private final List<DataType>    columnDataTypes      = new ArrayList<>();
+    private final ResultSchema     schema;
+    private final List<VectorBatch> batches;
+    private final long              totalNumRecords;
+    private final ValueParser       parser;
     private       int               batchIndex           = 0;
     private       Batch             currentBatch;
     private       int               currentBatchRowIndex = 0;
@@ -31,34 +25,39 @@ public class ResultTable {
 
     public ResultTable(VectorResultTable table) {
         if (table == null || !table.hasMeta()) {
-            this.resultTable = null;
+            this.schema = null;
+            this.batches = Collections.emptyList();
+            this.totalNumRecords = 0;
+            this.parser = null;
             return;
         }
+        if (table.getBatchCount() > 0
+                && table.getMeta().getNumBatches() != table.getBatchCount()) {
+            throw new IllegalArgumentException(
+                    "the number of batches does not match result metadata");
+        }
+        this.schema = new ResultSchema(table.getMeta());
+        this.batches = new ArrayList<>(table.getBatchList());
+        this.totalNumRecords = table.getMeta().getNumRecords();
+        this.parser = schema.newValueParser();
+        bindFirstBatch();
+    }
 
-        this.resultTable = table;
-        ResultGraphSchemas graphSchemas =
-                new ResultGraphSchemas(table.getMeta().getGraphSchemaList());
-        int timeZoneOffset = table.getMeta().getTimeZoneOffset();
-        if (table.getMeta().getIsLittleEndian()) {
-            this.byteOrder = ByteOrder.LITTLE_ENDIAN;
-        } else {
-            this.byteOrder = ByteOrder.BIG_ENDIAN;
+    /** Bind one streaming batch to a previously parsed result schema. */
+    public ResultTable(ResultSchema schema, VectorBatch batch, long numRecords) {
+        if (schema == null || batch == null) {
+            throw new IllegalArgumentException("schema and batch must not be null");
         }
+        this.schema = schema;
+        this.batches = Collections.singletonList(batch);
+        this.totalNumRecords = numRecords;
+        this.parser = schema.newValueParser();
+        bindFirstBatch();
+    }
 
-        this.parser = new ValueParser(graphSchemas, timeZoneOffset, byteOrder);
-        this.numBatches = table.getBatchCount();
-        List<VectorBatch> batches = new ArrayList<>(table.getBatchList());
-        if (this.numBatches != batches.size()) {
-            throw new RuntimeException("the number of batch if not equal to numBatches");
-        }
-        this.columnNames.addAll(table.getMeta().getRowType().getColumnNamesList());
-        ValueTypeParser valueTypeParser = new ValueTypeParser(byteOrder);
-        for (ValueType type : table.getMeta().getRowType().getColumnTypesList()) {
-            DataType dataType = valueTypeParser.getDataType(new BytesReader(type.getValueType()));
-            this.columnDataTypes.add(dataType);
-        }
-        if (!table.getBatchList().isEmpty()) {
-            currentBatch = new Batch(table.getBatchList().get(0), byteOrder);
+    private void bindFirstBatch() {
+        if (!batches.isEmpty()) {
+            currentBatch = new Batch(batches.get(0), schema.getByteOrder());
         }
     }
 
@@ -68,7 +67,7 @@ public class ResultTable {
      * @return list of column names
      */
     public List<String> getColumnNames() {
-        return this.columnNames;
+        return schema == null ? Collections.emptyList() : schema.getColumnNames();
     }
 
 
@@ -78,7 +77,7 @@ public class ResultTable {
      * @return total number of records
      */
     public long getTotalNumRecords() {
-        return resultTable.getMeta().getNumRecords();
+        return totalNumRecords;
     }
 
 
@@ -92,7 +91,7 @@ public class ResultTable {
         Row row = new com.vesoft.nebula.driver.graph.decode.Row();
         for (int i = 0; i < currentBatch.getVectorsCount(); i++) {
             ValueWrapper value = parser.decodeValueWrapper(currentBatch.getVectors(i),
-                                                           columnDataTypes.get(i),
+                                                           schema.getColumnDataTypes().get(i),
                                                            index);
             row.addValue(value);
         }
@@ -106,31 +105,33 @@ public class ResultTable {
      * @return Row
      */
     public Row next() {
-        if (currentBatch == null) {
+        if (!hasNext()) {
             throw new RuntimeException("no more batch data");
         }
-        // each VectorMetaData has the same numRecords value,
-        // just use the first one th get the numRecord for this batch
-        int currentBatchRowSize = 0;
-        if (currentBatch.getVectorsCount() != 0) {
-            currentBatchRowSize = currentBatch.getBatchRowSize();
-        }
-        // the current batch is empty or already finished the batch, jump the batch
-        while (currentBatch.getVectorsCount() == 0 || currentBatchRowIndex >= currentBatchRowSize) {
-            batchIndex++;
-            if (batchIndex >= numBatches) {
-                throw new RuntimeException("no more batch data");
-            }
-            // reset currentBatchRowIndex to 0
-            currentBatchRowIndex = 0;
-            currentBatch = new Batch(resultTable.getBatch(batchIndex), byteOrder);
-            currentBatchRowSize = currentBatch.getBatchRowSize();
-        }
-
-        // resolve the current batch
         Row row = getRowByIndex(currentBatchRowIndex);
         currentBatchRowIndex++;
         return row;
+    }
+
+    public boolean hasNext() {
+        while (currentBatch != null && currentBatchRowIndex >= currentBatchRowSize()) {
+            batchIndex++;
+            if (batchIndex >= batches.size()) {
+                currentBatch = null;
+                return false;
+            }
+            currentBatchRowIndex = 0;
+            currentBatch = new Batch(batches.get(batchIndex), schema.getByteOrder());
+        }
+        return currentBatch != null && currentBatchRowIndex < currentBatchRowSize();
+    }
+
+    private long currentBatchRowSize() {
+        if (currentBatch.getVectorsCount() > 0) {
+            return currentBatch.getBatchRowSize();
+        }
+        // A zero-column result carries its row count only in table metadata.
+        return batches.size() == 1 ? totalNumRecords : 0;
     }
 
 }

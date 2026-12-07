@@ -72,6 +72,11 @@ yourself.
         }
 ```
 
+## Streaming queries
+
+See [streaming queries](docs/streaming.md) for forward-only results, cancellation, and error
+handling.
+
 ## Note
 
 If your packaged jar project that imports the NebulaGraph client dependency happens

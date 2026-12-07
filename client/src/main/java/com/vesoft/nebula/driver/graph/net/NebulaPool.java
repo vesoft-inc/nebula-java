@@ -96,6 +96,10 @@ public class NebulaPool implements Serializable {
      * @param client NebulaClient
      */
     public void returnClient(NebulaClient client) {
+        if (client.hasActiveStreamingResult()) {
+            throw new IllegalStateException(
+                    "the client has an unread streaming result; consume or close it first");
+        }
         if (client.isClosed()
             || (System.currentTimeMillis() - client.getCreateTime()) >= maxLifeMills) {
             try {
