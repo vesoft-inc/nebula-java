@@ -11,6 +11,7 @@ import com.google.common.base.Charsets;
 import com.google.protobuf.ByteString;
 import com.vesoft.nebula.driver.graph.ErrorCode;
 import com.vesoft.nebula.driver.graph.data.HostAddress;
+import com.vesoft.nebula.driver.graph.data.StreamingResultSet;
 import com.vesoft.nebula.driver.graph.exception.AuthFailedException;
 import com.vesoft.nebula.driver.graph.exception.IOErrorException;
 import com.vesoft.nebula.driver.graph.utils.ClientVersion;
@@ -22,12 +23,15 @@ import com.vesoft.nebula.proto.graph.AuthResponse;
 import com.vesoft.nebula.proto.graph.ExecuteRequest;
 import com.vesoft.nebula.proto.graph.ExecuteResponse;
 import com.vesoft.nebula.proto.graph.GraphServiceGrpc;
+import com.vesoft.nebula.proto.graph.StreamingExecuteResponse;
+import io.grpc.Context;
 import io.grpc.ManagedChannel;
 import io.grpc.Status;
 import io.grpc.Status.Code;
 import io.grpc.StatusRuntimeException;
 import io.grpc.netty.shaded.io.grpc.netty.NettyChannelBuilder;
 import java.nio.charset.Charset;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.concurrent.TimeUnit;
@@ -43,6 +47,7 @@ public class GrpcConnection extends Connection {
     private GraphServiceGrpc.GraphServiceBlockingStub stub;
     private long                                      connectTimeout = 0;
     private long                                      requestTimeout = 0;
+    private volatile StreamingResultSet               activeStream;
 
     private final Charset charset = Charsets.UTF_8;
 
@@ -81,11 +86,19 @@ public class GrpcConnection extends Connection {
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
+        closeActiveStream();
         if (channel != null && !channel.isShutdown()) {
             channel.shutdown();
         }
         stub = null;
+    }
+
+    public synchronized void closeActiveStream() {
+        StreamingResultSet stream = activeStream;
+        if (stream != null) {
+            stream.close();
+        }
     }
 
     @Override
@@ -195,11 +208,12 @@ public class GrpcConnection extends Connection {
         json.append('"');
     }
 
-    public ExecuteResponse execute(long sessionID, String stmt, long timeout)
+    public synchronized ExecuteResponse execute(long sessionID, String stmt, long timeout)
             throws IOErrorException {
         if (stmt == null) {
             throw new NullPointerException("statement is null.");
         }
+        rejectActiveStream();
         try {
             ExecuteRequest request = ExecuteRequest.newBuilder()
                     .setSessionId(sessionID)
@@ -223,5 +237,78 @@ public class GrpcConnection extends Connection {
 
     public ExecuteResponse execute(long sessionID, String stmt) throws IOErrorException {
         return execute(sessionID, stmt, this.requestTimeout);
+    }
+
+    public synchronized StreamingResultSet streamingExecute(long sessionID,
+                                                             String stmt,
+                                                             long timeout)
+            throws IOErrorException {
+        if (stmt == null) {
+            throw new NullPointerException("statement is null.");
+        }
+        rejectActiveStream();
+
+        ExecuteRequest request = ExecuteRequest.newBuilder()
+                .setSessionId(sessionID)
+                .setStmt(ByteString.copyFrom(stmt, charset))
+                .build();
+        Context.CancellableContext context = Context.current().withCancellation();
+        final StreamingResultSet[] holder = new StreamingResultSet[1];
+        try {
+            Iterator<StreamingExecuteResponse> responses = context.call(() -> stub
+                    .withDeadlineAfter(timeout, TimeUnit.MILLISECONDS)
+                    .streamingExecute(request));
+            StreamingResultSet result = new StreamingResultSet(
+                    responses, context, () -> clearActiveStream(holder[0]));
+            holder[0] = result;
+            activeStream = result;
+            result.initialize();
+            if (result.getError() != null) {
+                throw toIoError(result.getError(), timeout);
+            }
+            return result;
+        } catch (IOErrorException e) {
+            context.cancel(e);
+            throw e;
+        } catch (Exception e) {
+            context.cancel(e);
+            clearActiveStream(holder[0]);
+            throw toIoError(e, timeout);
+        }
+    }
+
+    public StreamingResultSet streamingExecute(long sessionID, String stmt)
+            throws IOErrorException {
+        return streamingExecute(sessionID, stmt, this.requestTimeout);
+    }
+
+    public boolean hasActiveStream() {
+        return activeStream != null;
+    }
+
+    private synchronized void clearActiveStream(StreamingResultSet result) {
+        if (activeStream == result) {
+            activeStream = null;
+        }
+    }
+
+    private void rejectActiveStream() throws IOErrorException {
+        if (activeStream != null) {
+            throw new IOErrorException(IOErrorException.E_UNKNOWN,
+                    "the client has an unread streaming result; consume or close it first");
+        }
+    }
+
+    private IOErrorException toIoError(Throwable error, long timeout) {
+        if (error instanceof StatusRuntimeException
+                && ((StatusRuntimeException) error).getStatus().getCode()
+                == Code.DEADLINE_EXCEEDED) {
+            return new IOErrorException(E_TIME_OUT,
+                    String.format("request to %s timeout after %dms",
+                            serverAddr.toString(), timeout));
+        }
+        String message = error.getMessage() == null
+                ? error.getClass().getSimpleName() : error.getMessage();
+        return new IOErrorException(IOErrorException.E_UNKNOWN, message);
     }
 }

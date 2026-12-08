@@ -8,6 +8,7 @@ package com.vesoft.nebula;
 import com.vesoft.nebula.driver.graph.data.Edge;
 import com.vesoft.nebula.driver.graph.data.Node;
 import com.vesoft.nebula.driver.graph.data.ResultSet;
+import com.vesoft.nebula.driver.graph.data.StreamingResultSet;
 import com.vesoft.nebula.driver.graph.data.ValueWrapper;
 import com.vesoft.nebula.driver.graph.exception.IOErrorException;
 import com.vesoft.nebula.driver.graph.net.NebulaClient;
@@ -47,6 +48,7 @@ public class GraphClientExample {
             createGraph(client);
             insertData(client);
             query(client);
+            streamingQuery(client);
             queryWithMultiThread(client);
             queryWithMultiThread();
             scanNode(client);
@@ -160,6 +162,24 @@ public class GraphClientExample {
 
     }
 
+    private static void streamingQuery(NebulaClient client) throws IOErrorException {
+        String queryNode = "/*+ SET_VAR(exec_batch_size=10000) */ "
+                + "FOR i IN range(0,50000) RETURN i AS x";
+        StreamingResultSet resp = null;
+        try {
+            resp = client.streamingExecute(queryNode);
+            long startTime = System.currentTimeMillis();
+            resolveStreamingResult(resp);
+            long endTime = System.currentTimeMillis();
+            log.info("streaming query cost time(exec_batch:10000): {} ms", endTime - startTime);
+        } finally {
+            if (resp != null) {
+                resp.close();
+            }
+        }
+        System.out.println("\n\n");
+    }
+
     /**
      * Use ONE client for multi-threaded query. The queries here is actually sequential. There is a
      * lock on the execute interface to avoid to execute multiple requests at the same time for one
@@ -262,52 +282,73 @@ public class GraphClientExample {
 
         List<String> columns = resultSet.getColumnNames();
         System.out.println("result columns: " + columns);
+        System.out.println();
 
         while (resultSet.hasNext()) {
             ResultSet.Record record = resultSet.next();
             // process each line
-            List<ValueWrapper> values = record.values();
-            for (ValueWrapper valueWrapper : values) {
-                // process each property for one line
-                if (valueWrapper.isNull()) {
-                    System.out.printf("%15s |", "");
-                } else if (valueWrapper.isInt()) {
-                    System.out.printf("%15s |", valueWrapper.asInt());
-                } else if (valueWrapper.isLong()) {
-                    System.out.printf("%15s |", valueWrapper.asLong());
-                } else if (valueWrapper.isBoolean()) {
-                    System.out.printf("%15s |", valueWrapper.asBoolean());
-                } else if (valueWrapper.isDouble()) {
-                    System.out.printf("%15s |", valueWrapper.asDouble());
-                } else if (valueWrapper.isString()) {
-                    System.out.printf("%15s |", valueWrapper.asString());
-                } else if (valueWrapper.isDate()) {
-                    System.out.printf("%15s |", valueWrapper.asDate());
-                } else if (valueWrapper.isLocalTime()) {
-                    System.out.printf("%15s |", valueWrapper.asLocalTime());
-                } else if (valueWrapper.isLocalDateTime()) {
-                    System.out.printf("%15s |", valueWrapper.asLocalDateTime());
-                } else if (valueWrapper.isList()) {
-                    System.out.printf("%15s |", valueWrapper.asList());
-                } else if (valueWrapper.isRecord()) {
-                    System.out.printf("%15s |", valueWrapper.asRecord());
-                } else if (valueWrapper.isNode()) {
-                    Node                      node       = valueWrapper.asNode();
-                    long                      nodeId     = node.getId();
-                    String                    nodeType   = node.getType();
-                    Map<String, ValueWrapper> properties = node.getProperties();
-                    System.out.printf("%15s |", valueWrapper.asNode());
-                } else if (valueWrapper.isEdge()) {
-                    Edge                      relationship = valueWrapper.asEdge();
-                    long                      srcId        = relationship.getSrcId();
-                    long                      dstId        = relationship.getDstId();
-                    Map<String, ValueWrapper> properties   = relationship.getProperties();
-                    System.out.printf("%15s |", valueWrapper.asEdge());
-                }
-            }
+            parseRecord(record);
         }
     }
 
+
+    private static void resolveStreamingResult(StreamingResultSet streamingResultSet) {
+        List<String> columns = streamingResultSet.getColumnNames();
+        System.out.println("streaming result columns: " + columns);
+        System.out.println();
+
+        while (streamingResultSet.hasNext()) {
+            ResultSet.Record record = streamingResultSet.next();
+            // process each line
+            parseRecord(record);
+        }
+        if (streamingResultSet.getError() != null) {
+            throw new RuntimeException("streaming query failed", streamingResultSet.getError());
+        }
+    }
+
+    private static void parseRecord(ResultSet.Record record) {
+        List<ValueWrapper> values = record.values();
+        for (ValueWrapper valueWrapper : values) {
+            // process each property for one line
+            if (valueWrapper.isNull()) {
+                System.out.printf("| %15s |", "");
+            } else if (valueWrapper.isInt()) {
+                System.out.printf("| %15s |", valueWrapper.asInt());
+            } else if (valueWrapper.isLong()) {
+                System.out.printf("| %15s |", valueWrapper.asLong());
+            } else if (valueWrapper.isBoolean()) {
+                System.out.printf("| %15s |", valueWrapper.asBoolean());
+            } else if (valueWrapper.isDouble()) {
+                System.out.printf("| %15s |", valueWrapper.asDouble());
+            } else if (valueWrapper.isString()) {
+                System.out.printf("| %15s |", valueWrapper.asString());
+            } else if (valueWrapper.isDate()) {
+                System.out.printf("| %15s |", valueWrapper.asDate());
+            } else if (valueWrapper.isLocalTime()) {
+                System.out.printf("| %15s |", valueWrapper.asLocalTime());
+            } else if (valueWrapper.isLocalDateTime()) {
+                System.out.printf("| %15s |", valueWrapper.asLocalDateTime());
+            } else if (valueWrapper.isList()) {
+                System.out.printf("| %15s |", valueWrapper.asList());
+            } else if (valueWrapper.isRecord()) {
+                System.out.printf("| %15s |", valueWrapper.asRecord());
+            } else if (valueWrapper.isNode()) {
+                Node                      node       = valueWrapper.asNode();
+                long                      nodeId     = node.getId();
+                String                    nodeType   = node.getType();
+                Map<String, ValueWrapper> properties = node.getProperties();
+                System.out.printf("%15s |", valueWrapper.asNode());
+            } else if (valueWrapper.isEdge()) {
+                Edge                      relationship = valueWrapper.asEdge();
+                long                      srcId        = relationship.getSrcId();
+                long                      dstId        = relationship.getDstId();
+                Map<String, ValueWrapper> properties   = relationship.getProperties();
+                System.out.printf("%15s |", valueWrapper.asEdge());
+            }
+        }
+        System.out.println();
+    }
 
     private static void scanNode(NebulaClient client) {
         String graphName = "nba";
