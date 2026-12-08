@@ -24,6 +24,11 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "8"
+          server-id: sonatype
+          server-username: MAVEN_USERNAME
+          server-password: MAVEN_PASSWORD
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
 
       - name: Set up Maven
         uses: stCarolas/setup-maven@v5
@@ -42,18 +47,13 @@ jobs:
           sleep 40
         working-directory: docker-compose-ssl
 
-#      - name: Deploy Release to Maven package
-#        uses: samuelmeuli/action-maven-publish@v1
-#        with:
-#          gpg_private_key: ${{ secrets.JAVA_GPG_PRIVATE_KEY }}
-#          gpg_passphrase: ""
-#          nexus_username: ${{ secrets.OSSRH_USERNAME }}
-#          nexus_password: ${{ secrets.OSSRH_TOKEN }}
-#          maven_goals_phases: "clean deploy "
-
-      - name: package client
+      - name: Deploy Release to Maven Central
         run: |
-          mvn clean package
+          mvn clean deploy -B -Pdeploy -pl client -am
+        env:
+          MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
+          MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 
       - name: setup minio
         uses: vesoft-inc/.github/actions/setup-minio@master

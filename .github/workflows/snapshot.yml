@@ -4,7 +4,7 @@ name: snapshot
 
 on:
   push:
-    branches: [ test ]
+    branches: [ dev ]
 
 
 jobs:
@@ -29,11 +29,11 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "8"
-          server-id: central
+          server-id: sonatype
           server-username: MAVEN_USERNAME
           server-password: MAVEN_PASSWORD
-          gpg-private-key: ${{ secrets.JAVA_GPG_PRIVATE_KEY }}
-          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
 
 
       - name: install nebula
@@ -50,11 +50,12 @@ jobs:
 
       - name: Deploy Snapshot to maven central
         run: |
-          mvn clean deploy -Pdeploy
+          mvn clean deploy -B -Pdeploy -pl client -am
         env:
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
-          MAVEN_GPG_PASSPHRASE: ""
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          MAVEN_GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
 
       - name: setup minio
         uses: vesoft-inc/.github/actions/setup-minio@master
