@@ -89,7 +89,13 @@ jobs:
         working-directory: docker-compose-ssl
 
       - name: Build, sign and deploy snapshot to Maven Central
-        run: mvn --batch-mode --no-transfer-progress clean deploy -DskipTests -pl client -am
+        # Invoke Maven Deploy Plugin directly. The Central Publishing extension's
+        # deferred reactor upload can finish successfully without uploading when
+        # it does not identify the last selected module on some Maven versions.
+        run: >-
+          mvn --batch-mode --no-transfer-progress clean verify
+          org.apache.maven.plugins:maven-deploy-plugin:3.1.4:deploy
+          -DskipTests -pl client -am
         env:
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
