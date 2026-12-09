@@ -25,6 +25,10 @@ jobs:
       github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [ self-hosted, linux ]
+    env:
+      # Use one job-scoped keyring so the import and Maven signing steps always
+      # read the same GPG home. The runner cleanup action removes it afterward.
+      GNUPGHOME: ${{ github.workspace }}/.gnupg
     steps:
       - name: Clean runner
         uses: webiny/action-post-run@3.1.0
@@ -47,11 +51,30 @@ jobs:
           server-id: central
           server-username: MAVEN_USERNAME
           server-password: MAVEN_PASSWORD
-          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
-          gpg-passphrase: MAVEN_GPG_PASSPHRASE
           cache: maven
+
+      - name: Import and verify GPG private key
+        shell: bash
         env:
-          MAVEN_GPG_PASSPHRASE: ""
+          # JAVA_GPG_PRIVATE_KEY is used by the existing PR workflow. Keep the
+          # release workflow's older name as a fallback during migration.
+          GPG_PRIVATE_KEY: ${{ secrets.JAVA_GPG_PRIVATE_KEY || secrets.GPG_PRIVATE_KEY }}
+        run: |
+          if [[ -z "$GPG_PRIVATE_KEY" ]]; then
+            echo "::error::Neither JAVA_GPG_PRIVATE_KEY nor GPG_PRIVATE_KEY is available for this workflow run"
+            exit 1
+          fi
+
+          mkdir -p "$GNUPGHOME"
+          chmod 700 "$GNUPGHOME"
+          printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --yes --import
+
+          if ! gpg --batch --with-colons --list-secret-keys | grep -q '^sec:'; then
+            echo "::error::The configured GPG secret did not contain an importable secret key"
+            exit 1
+          fi
+
+          gpg --batch --list-secret-keys --keyid-format LONG
 
       - name: install nebula
         run: |
