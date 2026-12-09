@@ -7,10 +7,23 @@ on:
     branches: [ dev ]
   pull_request:
     branches: [ dev ]
+    types: [ opened, synchronize, reopened ]
+  workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   deploy-java-driver-snapshot:
+    # GitHub does not expose repository secrets to fork pull requests. Running
+    # untrusted fork code with publishing credentials would also be unsafe.
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [ self-hosted, linux ]
     steps:
       - name: Clean runner
@@ -34,8 +47,11 @@ jobs:
           server-id: central
           server-username: MAVEN_USERNAME
           server-password: MAVEN_PASSWORD
-          gpg-private-key: ""
-          gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+          cache: maven
+        env:
+          MAVEN_GPG_PASSPHRASE: ""
 
       - name: install nebula
         run: |
@@ -49,17 +65,12 @@ jobs:
           sleep 40
         working-directory: docker-compose-ssl
 
-      - name: Import GPG Key
-        uses: crazy-max/ghaction-import-gpg@v6
-        with:
-            gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
-            passphrase: ""
-
-      - name: Build, Sign and Deploy to Maven Central
-        run: |
-            mvn clean deploy -P release -B -DskipTests -pl client -am
+      - name: Build, sign and deploy snapshot to Maven Central
+        run: mvn --batch-mode --no-transfer-progress clean deploy -DskipTests -pl client -am
         env:
-            GPG_PASSPHRASE: ""
+          MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
+          MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
+          MAVEN_GPG_PASSPHRASE: ""
 
       - name: setup minio
         uses: vesoft-inc/.github/actions/setup-minio@master

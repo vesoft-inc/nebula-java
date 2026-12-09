@@ -55,6 +55,8 @@
                 <configuration>
                     <!-- This ID must match the <id> of the <server> in your settings.xml -->
                     <publishingServerId>central</publishingServerId>
+                    <!-- Snapshot artifacts are uploaded to Central's snapshot repository. -->
+                    <centralSnapshotsUrl>https://central.sonatype.com/repository/maven-snapshots/</centralSnapshotsUrl>
                     <!-- Set to true for fully automated publishing -->
                     <autoPublish>true</autoPublish>
                     <tokenAuth>true</tokenAuth>
