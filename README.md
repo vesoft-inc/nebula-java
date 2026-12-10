@@ -10,7 +10,7 @@ NebulaGraph Java SDK is a Java client for developers to connect their projects t
 ./mvnw clean package -Dmaven.test.skip=true
 ```
 
-the sdk jar will be generated in client/target/driver-5.3-SNAPSHOT.jar
+the sdk jar will be generated in client/target/driver-5.4-SNAPSHOT.jar
 
 ## Example to use Java SDK
 
