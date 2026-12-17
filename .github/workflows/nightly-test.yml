@@ -8,8 +8,8 @@ on:
 
 
 jobs:
-  deploy-java-driver-snapshot:
-    runs-on: [ self-hosted, linux ]
+  run-test-for-driver:
+    runs-on: [ ubuntu-24.04 ]
     if: github.ref == 'refs/heads/dev'
     steps:
       - name: Clean runner
