@@ -9,7 +9,7 @@ on:
 
 jobs:
   java-client:
-    runs-on: [ self-hosted, linux ]
+    runs-on: [ ubuntu-24.04 ]
 
     steps:
       - name: Clean runner

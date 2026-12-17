@@ -9,7 +9,7 @@ on:
 
 jobs:
   deploy-java:
-    runs-on: [ self-hosted, linux ]
+    runs-on: [ ubuntu-24.04 ]
     steps:
       - name: Clean runner
         uses: webiny/action-post-run@3.1.0
