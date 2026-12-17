@@ -98,8 +98,8 @@ public class TimeWrapper extends BaseDataObject {
         TimeWrapper that = (TimeWrapper) o;
         return time.hour == that.getHour()
             && time.minute == that.getMinute()
-            && time.sec == time.getSec()
-            && time.microsec == time.getMicrosec();
+            && time.sec == that.getSecond()
+            && time.microsec == that.getMicrosec();
     }
 
     @Override

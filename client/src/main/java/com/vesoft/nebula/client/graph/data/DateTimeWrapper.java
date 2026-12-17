@@ -123,8 +123,8 @@ public class DateTimeWrapper extends BaseDataObject {
             && dateTime.day == that.getDay()
             && dateTime.hour == that.getHour()
             && dateTime.minute == that.getMinute()
-            && dateTime.sec == dateTime.getSec()
-            && dateTime.microsec == dateTime.getMicrosec();
+            && dateTime.sec == that.getSecond()
+            && dateTime.microsec == that.getMicrosec();
     }
 
     @Override
