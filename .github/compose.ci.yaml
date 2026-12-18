@@ -1,0 +1,24 @@
+# Keep container-generated files in Docker-managed volumes during CI.
+services:
+  metad:
+    volumes:
+      - meta-data:/data/meta
+      - meta-logs:/usr/local/nebula/logs
+
+  storaged:
+    volumes:
+      - storage-data:/data/storage
+      - storage-logs:/usr/local/nebula/logs
+
+  graphd:
+    volumes:
+      - graph-logs:/usr/local/nebula/logs
+      - graph-examples:/examples
+
+volumes:
+  meta-data:
+  meta-logs:
+  storage-data:
+  storage-logs:
+  graph-logs:
+  graph-examples:

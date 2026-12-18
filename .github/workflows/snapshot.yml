@@ -21,8 +21,9 @@ jobs:
     if: >-
       github.event_name != 'pull_request' ||
       github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [ self-hosted, linux ]
+    runs-on: [ ubuntu-24.04 ]
     env:
+      COMPOSE_FILE: docker-compose.yaml:../.github/compose.ci.yaml
       # Use one job-scoped keyring so the import and Maven signing steps always
       # read the same GPG home. The runner cleanup action removes it afterward.
       GNUPGHOME: ${{ github.workspace }}/.gnupg
@@ -101,11 +102,11 @@ jobs:
       - name: stop nebula
         if: always()
         run: |
-          docker compose down
+          docker compose down --volumes
         working-directory: docker-compose
 
       - name: stop nebula-ssl
         if: always()
         run: |
-          docker compose down
+          docker compose down --volumes
         working-directory: docker-compose-ssl
