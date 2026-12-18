@@ -9,7 +9,7 @@ on:
 
 jobs:
   deploy-java:
-    runs-on: [ self-hosted, linux ]
+    runs-on: [ ubuntu-24.04 ]
     steps:
       - name: Clean runner
         uses: webiny/action-post-run@3.1.0
@@ -94,11 +94,4 @@ jobs:
         run: |
           docker compose down
         working-directory: docker-compose-ssl
-        
-      - name: Trigger yueshu-release
-        uses: peter-evans/repository-dispatch@v3
-        with:
-          token: ${{ secrets.GH_PAT }}
-          repository: vesoft-inc/yueshu-release
-          event-type: trigger-nebula-ng-java
-          client-payload: '{"origin_tag": "${{ steps.get_version.outputs.tag }}"}'
+
