@@ -10,6 +10,8 @@ on:
 jobs:
   java-client:
     runs-on: [ ubuntu-24.04 ]
+    env:
+      COMPOSE_FILE: docker-compose.yaml:../.github/compose.ci.yaml
 
     steps:
       - name: Clean runner
@@ -54,13 +56,13 @@ jobs:
       - name: stop nebula
         if: always()
         run: |
-          docker compose down
+          docker compose down --volumes
         working-directory: docker-compose
 
       - name: stop nebula-ssl
         if: always()
         run: |
-          docker compose down
+          docker compose down --volumes
         working-directory: docker-compose-ssl
 
             

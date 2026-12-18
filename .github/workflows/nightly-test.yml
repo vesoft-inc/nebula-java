@@ -11,6 +11,8 @@ jobs:
   run-test-for-driver:
     runs-on: [ ubuntu-24.04 ]
     if: github.ref == 'refs/heads/dev'
+    env:
+      COMPOSE_FILE: docker-compose.yaml:../.github/compose.ci.yaml
     steps:
       - name: Clean runner
         uses: webiny/action-post-run@3.1.0
@@ -51,11 +53,11 @@ jobs:
       - name: stop nebula
         if: always()
         run: |
-          docker compose down
+          docker compose down --volumes
         working-directory: docker-compose
 
       - name: stop nebula-ssl
         if: always()
         run: |
-          docker compose down
+          docker compose down --volumes
         working-directory: docker-compose-ssl
