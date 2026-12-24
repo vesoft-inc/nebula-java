@@ -530,7 +530,7 @@ public class NebulaPoolTest {
         } catch (Exception e) {
             Assert.fail(e.getMessage());
         } finally {
-            if (pool != null)
+            if (pool != null) {
                 pool.close();
             }
         }
