@@ -47,7 +47,7 @@ public class ScanTest {
         }
         MockGraph.mockGraphData();
         MockGraph.mockSpecialGraphType();
-//        MockGraph.mockGraphDataWithSSL();
+        MockGraph.mockGraphDataWithSSL();
         MockGraph.mockMoreGraphData();
     }
 
