@@ -139,6 +139,10 @@ public class ScanTest {
 
         }
         assert (rows.size() == 2);
+        // debug
+        for (String col : columns){
+            System.out.println("col: " + col);
+        }
         assert (columns.size() == 4);
 
         // test null return columns
@@ -370,7 +374,7 @@ public class ScanTest {
     @Test
     public void testCursor() {
         // scan part 4 with batchSize 1
-        ScanNodeResultIterator iter = client.scanNode("cursor", "player", null, 4, 1);
+        ScanNodeResultIterator iter = client.scanNode("cursor", "player", null, 1, 1);
         if (iter.hasNext) {
             iter.next();
         }
@@ -382,7 +386,7 @@ public class ScanTest {
         // scan part 4 with batchSize 1
         try {
             ResultSet res = client.execute(
-                "call cursor_node_scan('cursor','player',LIST[],4,\"\",1) return *");
+                "call cursor_node_scan('cursor','player',LIST[],1,\"\",1) return *");
             assert !res.getExtraInfo().getCursor().equals("");
         } catch (Exception e) {
             e.printStackTrace();
