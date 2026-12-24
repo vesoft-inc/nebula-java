@@ -57,6 +57,7 @@ services:
       - --memory_dynamic_reserved_gb=1
       - --redirect_stdout=false
       - --tls_enabled=true
+      - --tls_client_verify=false
       - --tls_ca=/usr/local/nebula/certs/ca.crt
       - --tls_cert=/usr/local/nebula/certs/server.crt
       - --tls_key=/usr/local/nebula/certs/server.key
