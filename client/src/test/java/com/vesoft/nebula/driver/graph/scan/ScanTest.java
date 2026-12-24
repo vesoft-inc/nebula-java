@@ -58,6 +58,14 @@ public class ScanTest {
         }
     }
 
+    private static void assertBatch(List<TableRow> rows,
+                                    List<String> propNames,
+                                    int expectedRows,
+                                    int expectedColumns) {
+        Assert.assertEquals(expectedRows, rows.size());
+        Assert.assertEquals(expectedColumns, propNames.size());
+    }
+
     @Test
     public void scanNodeForReturnCols() {
         // test specific return columns
@@ -120,23 +128,18 @@ public class ScanTest {
 
         // test batch size
         rows.clear();
-        columns.clear();
         returnCols = new ArrayList<>();
         System.out.println("scan node with batchsize 1");
         iterator = client.scanNode(graphName, nodeType, returnCols, 1, 1);
         while (iterator.hasNext()) {
             ScanNodeResult result = iterator.next();
             if (!result.isEmpty()) {
-                rows.addAll(result.getTableRows());
-                for (String col : result.getPropNames()) {
-                    if (!columns.contains(col)) {
-                        columns.add(col);
-                    }
-                }
+                List<TableRow> batchRows = result.getTableRows();
+                assertBatch(batchRows, result.getPropNames(), 1, 1);
+                rows.addAll(batchRows);
             }
         }
         assert (rows.size() == 3);
-        assert (columns.size() == 1);
     }
 
     @Test
@@ -262,22 +265,17 @@ public class ScanTest {
 
         // test batch size
         rows.clear();
-        columns.clear();
         returnCols = new ArrayList<>();
         iterator = client.scanEdge(graphName, edgeType, returnCols, 1, 1);
         while (iterator.hasNext()) {
             ScanEdgeResult result = iterator.next();
             if (!result.isEmpty()) {
-                rows.addAll(result.getTableRows());
-                for (String col : result.getPropNames()) {
-                    if (!columns.contains(col)) {
-                        columns.add(col);
-                    }
-                }
+                List<TableRow> batchRows = result.getTableRows();
+                assertBatch(batchRows, result.getPropNames(), 1, 2);
+                rows.addAll(batchRows);
             }
         }
         assert (rows.size() == 2);
-        assert (columns.size() == 2);
     }
 
 
