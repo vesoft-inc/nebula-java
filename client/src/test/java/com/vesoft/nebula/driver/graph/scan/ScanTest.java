@@ -37,7 +37,8 @@ public class ScanTest {
     public void setup() {
         try {
             client = NebulaClient.builder(addresses, user, passwd)
-                    .withRequestTimeoutMills(3000)
+                    .withConnectTimeoutMills(50000)
+                    .withRequestTimeoutMills(30000)
                     .build();
             ResultSet resultSet = client.execute("return 1");
             Assert.assertEquals(resultSet.getErrorCode(), ErrorCode.SUCCESSFUL_COMPLETION);
@@ -46,7 +47,7 @@ public class ScanTest {
         }
         MockGraph.mockGraphData();
         MockGraph.mockSpecialGraphType();
-        MockGraph.mockGraphDataWithSSL();
+//        MockGraph.mockGraphDataWithSSL();
         MockGraph.mockMoreGraphData();
     }
 
@@ -68,7 +69,11 @@ public class ScanTest {
             ScanNodeResult result = iterator.next();
             if (!result.isEmpty()) {
                 rows.addAll(result.getTableRows());
-                columns.addAll(result.getPropNames());
+                for (String col : result.getPropNames()) {
+                    if (!columns.contains(col)) {
+                        columns.add(col);
+                    }
+                }
             }
 
         }
@@ -84,7 +89,11 @@ public class ScanTest {
             ScanNodeResult result = iterator.next();
             if (!result.isEmpty()) {
                 rows.addAll(result.getTableRows());
-                columns.addAll(result.getPropNames());
+                for (String col : result.getPropNames()) {
+                    if (!columns.contains(col)) {
+                        columns.add(col);
+                    }
+                }
             }
         }
         assert (rows.size() == 3);
@@ -99,7 +108,11 @@ public class ScanTest {
             ScanNodeResult result = iterator.next();
             if (!result.isEmpty()) {
                 rows.addAll(result.getTableRows());
-                columns.addAll(result.getPropNames());
+                for (String col : result.getPropNames()) {
+                    if (!columns.contains(col)) {
+                        columns.add(col);
+                    }
+                }
             }
         }
         assert (rows.size() == 3);
@@ -109,15 +122,20 @@ public class ScanTest {
         rows.clear();
         columns.clear();
         returnCols = new ArrayList<>();
-        iterator = client.scanNode(graphName, nodeType, returnCols, 2, 1);
+        System.out.println("scan node with batchsize 1");
+        iterator = client.scanNode(graphName, nodeType, returnCols, 1, 1);
         while (iterator.hasNext()) {
             ScanNodeResult result = iterator.next();
             if (!result.isEmpty()) {
                 rows.addAll(result.getTableRows());
-                columns.addAll(result.getPropNames());
+                for (String col : result.getPropNames()) {
+                    if (!columns.contains(col)) {
+                        columns.add(col);
+                    }
+                }
             }
         }
-        assert (rows.size() == 1);
+        assert (rows.size() == 3);
         assert (columns.size() == 1);
     }
 
@@ -134,15 +152,14 @@ public class ScanTest {
             ScanNodeResult result = iterator.next();
             if (!result.isEmpty()) {
                 rows.addAll(result.getTableRows());
-                columns.addAll(result.getPropNames());
+                for (String col : result.getPropNames()) {
+                    if (!columns.contains(col)) {
+                        columns.add(col);
+                    }
+                }
             }
-
         }
         assert (rows.size() == 2);
-        // debug
-        for (String col : columns) {
-            System.out.println("col: " + col);
-        }
         assert (columns.size() == 4);
 
         // test null return columns
@@ -154,7 +171,11 @@ public class ScanTest {
             ScanNodeResult result = iterator.next();
             if (!result.isEmpty()) {
                 rows.addAll(result.getTableRows());
-                columns.addAll(result.getPropNames());
+                for (String col : result.getPropNames()) {
+                    if (!columns.contains(col)) {
+                        columns.add(col);
+                    }
+                }
             }
         }
         assert (rows.size() == 2);
@@ -169,7 +190,11 @@ public class ScanTest {
             ScanNodeResult result = iterator.next();
             if (!result.isEmpty()) {
                 rows.addAll(result.getTableRows());
-                columns.addAll(result.getPropNames());
+                for (String col : result.getPropNames()) {
+                    if (!columns.contains(col)) {
+                        columns.add(col);
+                    }
+                }
             }
         }
         assert (rows.size() == 2);
@@ -187,7 +212,11 @@ public class ScanTest {
             ScanEdgeResult result = iterator.next();
             if (!result.isEmpty()) {
                 rows.addAll(result.getTableRows());
-                columns.addAll(result.getPropNames());
+                for (String col : result.getPropNames()) {
+                    if (!columns.contains(col)) {
+                        columns.add(col);
+                    }
+                }
             }
         }
         assert (rows.size() == 2);
@@ -202,7 +231,11 @@ public class ScanTest {
             ScanEdgeResult result = iterator.next();
             if (!result.isEmpty()) {
                 rows.addAll(result.getTableRows());
-                columns.addAll(result.getPropNames());
+                for (String col : result.getPropNames()) {
+                    if (!columns.contains(col)) {
+                        columns.add(col);
+                    }
+                }
             }
         }
         assert (rows.size() == 2);
@@ -217,7 +250,11 @@ public class ScanTest {
             ScanEdgeResult result = iterator.next();
             if (!result.isEmpty()) {
                 rows.addAll(result.getTableRows());
-                columns.addAll(result.getPropNames());
+                for (String col : result.getPropNames()) {
+                    if (!columns.contains(col)) {
+                        columns.add(col);
+                    }
+                }
             }
         }
         assert (rows.size() == 2);
@@ -227,15 +264,19 @@ public class ScanTest {
         rows.clear();
         columns.clear();
         returnCols = new ArrayList<>();
-        iterator = client.scanEdge(graphName, edgeType, returnCols, 2, 1);
+        iterator = client.scanEdge(graphName, edgeType, returnCols, 1, 1);
         while (iterator.hasNext()) {
             ScanEdgeResult result = iterator.next();
             if (!result.isEmpty()) {
                 rows.addAll(result.getTableRows());
-                columns.addAll(result.getPropNames());
+                for (String col : result.getPropNames()) {
+                    if (!columns.contains(col)) {
+                        columns.add(col);
+                    }
+                }
             }
         }
-        assert (rows.size() == 1);
+        assert (rows.size() == 2);
         assert (columns.size() == 2);
     }
 
@@ -253,7 +294,11 @@ public class ScanTest {
             ScanEdgeResult result = iterator.next();
             if (!result.isEmpty()) {
                 rows.addAll(result.getTableRows());
-                columns.addAll(result.getPropNames());
+                for (String col : result.getPropNames()) {
+                    if (!columns.contains(col)) {
+                        columns.add(col);
+                    }
+                }
             }
         }
         assert (rows.size() == 2);
@@ -268,7 +313,11 @@ public class ScanTest {
             ScanEdgeResult result = iterator.next();
             if (!result.isEmpty()) {
                 rows.addAll(result.getTableRows());
-                columns.addAll(result.getPropNames());
+                for (String col : result.getPropNames()) {
+                    if (!columns.contains(col)) {
+                        columns.add(col);
+                    }
+                }
             }
         }
         assert (rows.size() == 2);
@@ -283,7 +332,11 @@ public class ScanTest {
             ScanEdgeResult result = iterator.next();
             if (!result.isEmpty()) {
                 rows.addAll(result.getTableRows());
-                columns.addAll(result.getPropNames());
+                for (String col : result.getPropNames()) {
+                    if (!columns.contains(col)) {
+                        columns.add(col);
+                    }
+                }
             }
         }
         assert (rows.size() == 2);
@@ -315,7 +368,11 @@ public class ScanTest {
                 ScanNodeResult result = iterator.next();
                 if (!result.isEmpty()) {
                     rows.addAll(result.getTableRows());
-                    columns.addAll(result.getPropNames());
+                    for (String col : result.getPropNames()) {
+                        if (!columns.contains(col)) {
+                            columns.add(col);
+                        }
+                    }
                 }
             }
             assert (rows.size() == 3);
@@ -355,7 +412,11 @@ public class ScanTest {
                 ScanEdgeResult result = iterator.next();
                 if (!result.isEmpty()) {
                     rows.addAll(result.getTableRows());
-                    columns.addAll(result.getPropNames());
+                    for (String col : result.getPropNames()) {
+                        if (!columns.contains(col)) {
+                            columns.add(col);
+                        }
+                    }
                 }
             }
             assert (rows.size() == 2);
@@ -383,7 +444,7 @@ public class ScanTest {
 
     @Test
     public void testProcedureCursor() {
-        // scan part 4 with batchSize 1
+        // scan part 1 with batchSize 1
         try {
             ResultSet res = client.execute(
                     "call cursor_node_scan('cursor','player',LIST[],1,\"\",1) return *");

@@ -1,0 +1,60 @@
+Log file created at: 2026/12/24 03:28:31
+Running on machine: fbf6c7f075e4
+Running duration (h:mm:ss): 0:00:00
+Log line format: [IWEF]yyyymmdd hh:mm:ss.uuuuuu threadid file:line] msg
+W20261224 03:28:31.377311     1 ModuleManager.cpp:81] Illegal module name: hdfs.toml, ignored
+W20261224 03:28:31.387418     1 ModuleManager.cpp:81] Illegal module name: auth_oauth2.toml.example, ignored
+W20261224 03:28:31.387909     1 ModuleManager.cpp:81] Illegal module name: file_audit.toml, ignored
+W20261224 03:28:31.388613     1 ModuleManager.cpp:81] Illegal module name: hdfs.toml.default, ignored
+W20261224 03:28:31.389142     1 ModuleManager.cpp:81] Illegal module name: log_rotate.toml.default, ignored
+W20261224 03:28:31.390126     1 ModuleManager.cpp:81] Illegal module name: file_slow.toml, ignored
+W20261224 03:28:31.390854     1 ModuleManager.cpp:81] Illegal module name: log_rotate.toml, ignored
+W20261224 03:28:31.391609     1 ModuleManager.cpp:81] Illegal module name: file_audit.toml.default, ignored
+W20261224 03:28:31.392186     1 ModuleManager.cpp:81] Illegal module name: file_slow.toml.default, ignored
+I20261224 03:28:31.396567     1 ModuleManager.cpp:109] Loaded module 'csv_connector' from 'csv_connector.so'
+I20261224 03:28:31.402341     1 ModuleManager.cpp:109] Loaded module 'file_audit' from 'file_audit.so'
+I20261224 03:28:31.404498     1 ModuleManager.cpp:109] Loaded module 'localfs' from 'localfs.so'
+I20261224 03:28:31.406172     1 LogRotatePlugin.cpp:43] LogRotatePlugin:{
+  "AUDIT": "log_dir=/usr/local/nebula/logs/audit, size=-1, days=-1",
+  "ERROR": "log_dir=/usr/local/nebula/logs, size=-1, days=-1",
+  "INFO": "log_dir=/usr/local/nebula/logs, size=10240, days=7",
+  "WARNING": "log_dir=/usr/local/nebula/logs, size=-1, days=-1",
+  "checkIntervalSeconds": 10,
+  "compressEnabled": false,
+  "serviceName": "storaged"
+}
+I20261224 03:28:31.406458     1 ModuleManager.cpp:109] Loaded module 'log_rotate' from 'log_rotate.so'
+I20261224 03:28:31.642274     1 DoubleArrayTrie.cpp:151] Dat Dict load finish, array size 1199239
+I20261224 03:28:31.646409     1 StorageDaemon.cpp:96] Supported protocol versions: 5.0.0
+I20261224 03:28:31.647648     1 StorageDaemon.cpp:105] Check local ip successfully at: graph-cluster
+I20261224 03:28:31.647938     1 StorageDaemon.cpp:118] Check meta server address successfully
+I20261224 03:28:31.648197     1 StorageDaemon.cpp:133] Check data path successfully
+I20261224 03:28:31.650813     1 MetaClient.cpp:95] can't find key 'newer_meta_addrs' in newer meta file
+I20261224 03:28:31.655493     1 StorageServer.cpp:645] Storage service address graph-cluster:9779, raft service address graph-cluster:9780
+I20261224 03:28:31.657662     1 StorageServer.cpp:682] Report service 2 to meta server from address:graph-cluster:9779 successfully
+I20261224 03:28:31.662787     1 PartManager.cpp:66] PartManager init 2 in /data/storage
+I20261224 03:28:31.666495     1 StorageServer.cpp:383] Initialize storage environment successfully
+E20261224 03:28:31.668869    28 ConfigHub.cpp:95] Load config failed [TN001]: nebula::Exception: connection failed
+I20261224 03:28:31.678642     1 MemoryMonitor.cpp:287] [MemoryMonitor] no cgroup memory limit, host memory stats: SYS:1.582 GiB/7.765 GiB 20% 
+I20261224 03:28:31.679072     1 MemoryMonitor.cpp:171] [MemoryMonitor] sysStats.total: 7.765 GiB, sysStats.used: 1.582 GiB, sysLeft: 6.183 GiB, dynamicReservedGB: 1 GiB
+I20261224 03:28:31.679311     1 MemoryMonitor.cpp:191] [MemoryMonitor] available: 5.183 GiB, usable: 4.665 GiB, currentUsed: 128.000 KiB, maxBytes: 4.665 GiB
+I20261224 03:28:31.679524     1 MemoryMonitor.cpp:116] MemoryMonitor started, L1 limit: 5008949657 B
+I20261224 03:28:31.679883     1 StorageServer.cpp:474] Start part router
+I20261224 03:28:31.680895     1 StorageServer.cpp:462] Start schema successfully
+I20261224 03:28:31.682044     1 StorageServer.cpp:398] Reloaded ANN indexes successfully
+I20261224 03:28:31.682235     1 StorageServer.cpp:468] Start part manager
+I20261224 03:28:31.682632     1 PartManager.cpp:230] start report
+I20261224 03:28:31.683295     1 StorageServer.cpp:480] Start service
+E20261224 03:28:31.689019    38 IOThread.cpp:479] Failed to connect to graph-cluster/172.19.0.2:9780: Connection refused
+I20261224 03:28:31.689832    35 CatalogHubImpl.cpp:200] load catalog failed [TN001]: nebula::Exception: Network error: graph-cluster/172.19.0.2:9780: Connection refused
+I20261224 03:28:31.691123     1 StorageServer.cpp:494] Start storage server successfully
+I20261224 03:28:31.708653    64 HttpService.cpp:112] Web service started on HTTP[19779]
+I20261224 03:28:31.709465     1 StorageServer.cpp:189] Waiting for catalog hub to be ready
+I20261224 03:28:31.709502    18 MetaClient.cpp:578] Pub/Sub stream connect to meta: graph-cluster:9559
+I20261224 03:28:31.710629    18 GrpcClientContext.h:89] Create a new stream to graph-cluster:9559
+I20261224 03:28:31.811435     1 StorageServer.cpp:189] Waiting for catalog hub to be ready
+I20261224 03:28:31.914494     1 StorageServer.cpp:189] Waiting for catalog hub to be ready
+I20261224 03:28:32.015946     1 StorageServer.cpp:189] Waiting for catalog hub to be ready
+I20261224 03:28:32.122262     1 StorageServer.cpp:189] Waiting for catalog hub to be ready
+I20261224 03:28:32.224555     1 StorageServer.cpp:189] Waiting for catalog hub to be ready
+I20261224 03:28:32.325454     1 StorageServer.cpp:189] Waiting for catalog hub to be ready
