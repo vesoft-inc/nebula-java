@@ -37,8 +37,8 @@ public class ScanTest {
     public void setup() {
         try {
             client = NebulaClient.builder(addresses, user, passwd)
-                .withRequestTimeoutMills(3000)
-                .build();
+                    .withRequestTimeoutMills(3000)
+                    .build();
             ResultSet resultSet = client.execute("return 1");
             Assert.assertEquals(resultSet.getErrorCode(), ErrorCode.SUCCESSFUL_COMPLETION);
         } catch (IOErrorException | AuthFailedException e) {
@@ -140,7 +140,7 @@ public class ScanTest {
         }
         assert (rows.size() == 2);
         // debug
-        for (String col : columns){
+        for (String col : columns) {
             System.out.println("col: " + col);
         }
         assert (columns.size() == 4);
@@ -300,10 +300,10 @@ public class ScanTest {
             clientWithSsl = new NebulaClient.Builder(ServerConstant.sslAddress,
                                                      user,
                                                      passwd)
-                .withEnableTls(true)
-                .withTlsCa(tlsCa)
-                .withTlsCert(tlsCert, tlsKey)
-                .build();
+                    .withEnableTls(true)
+                    .withTlsCa(tlsCa)
+                    .withTlsCert(tlsCert, tlsKey)
+                    .build();
             List<String> returnCols = Arrays.asList("id", "name");
             ScanNodeResultIterator iterator = clientWithSsl.scanNode(sslGraphName,
                                                                      nodeType,
@@ -340,10 +340,10 @@ public class ScanTest {
             clientWithSsl = new NebulaClient.Builder(ServerConstant.sslAddress,
                                                      user,
                                                      passwd)
-                .withEnableTls(true)
-                .withTlsCa(tlsCa)
-                .withTlsCert(tlsCert, tlsKey)
-                .build();
+                    .withEnableTls(true)
+                    .withTlsCa(tlsCa)
+                    .withTlsCert(tlsCert, tlsKey)
+                    .build();
             List<String> returnCols = Arrays.asList("likeness");
             ScanEdgeResultIterator iterator = clientWithSsl.scanEdge(sslGraphName,
                                                                      edgeType,
@@ -386,7 +386,7 @@ public class ScanTest {
         // scan part 4 with batchSize 1
         try {
             ResultSet res = client.execute(
-                "call cursor_node_scan('cursor','player',LIST[],1,\"\",1) return *");
+                    "call cursor_node_scan('cursor','player',LIST[],1,\"\",1) return *");
             assert !res.getExtraInfo().getCursor().equals("");
         } catch (Exception e) {
             e.printStackTrace();
