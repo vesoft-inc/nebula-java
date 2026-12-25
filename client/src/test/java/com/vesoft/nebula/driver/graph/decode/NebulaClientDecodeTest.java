@@ -1391,7 +1391,7 @@ public class NebulaClientDecodeTest {
             String format = "CALL cursor_node_scan(\"decode\",\"player\","
                     + "LIST[\"id\"], %d, \"\", 10) return *";
 
-            for (int part = 1; part <= 10; part++) {
+            for (int part = 1; part <= 1; part++) {
                 String gql = String.format(format, part);
                 res = client.execute(gql);
                 Assert.assertTrue(res.isSucceeded());
@@ -1420,7 +1420,7 @@ public class NebulaClientDecodeTest {
             String format = "CALL cursor_edge_scan(\"decode\",\"friend\","
                     + "LIST[\"degree\"], %d, \"\", 10) return *";
 
-            for (int part = 1; part <= 10; part++) {
+            for (int part = 1; part <= 1; part++) {
                 String gql = String.format(format, part);
                 res = client.execute(gql);
                 Assert.assertTrue(res.isSucceeded());

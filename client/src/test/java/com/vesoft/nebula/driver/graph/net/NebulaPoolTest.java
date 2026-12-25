@@ -10,7 +10,6 @@ import com.vesoft.nebula.driver.graph.ServerConstant;
 import com.vesoft.nebula.driver.graph.data.ResultSet;
 import com.vesoft.nebula.driver.graph.exception.AuthFailedException;
 import com.vesoft.nebula.driver.graph.util.MockGraph;
-import com.vesoft.nebula.driver.graph.util.ProcessUtil;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,7 +19,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.Assert;
 import org.junit.Before;
@@ -493,53 +491,48 @@ public class NebulaPoolTest {
     @Test
     public void testStrictlyServerHealthy() {
         System.out.println("<==== testStrictlyServerHealthy ====>");
-        // stop one graphd server
-        Runtime runtime = Runtime.getRuntime();
+        String mixedAddresses = ServerConstant.address + ",127.0.0.1:3821";
+        NebulaPool pool = null;
         try {
-            String  cmd = "docker stop docker-compose-graphd0-1";
-            Process p   = runtime.exec(cmd);
-            p.waitFor(10, TimeUnit.SECONDS);
-            ProcessUtil.printProcessStatus(cmd, p);
-            Thread.sleep(5000);
-        } catch (Exception e) {
-            Assert.fail(e.getMessage());
-        }
-        try {
-            NebulaPool pool = NebulaPool.builder(ServerConstant.addresses, user, passwd)
+            pool = NebulaPool.builder(mixedAddresses, user, passwd)
                 .withStrictlyServerHealthy(false)
                 .build();
-            pool.close();
         } catch (Exception e) {
             Assert.fail(e.getMessage());
-        }
-        try {
-            NebulaPool.builder(ServerConstant.addresses, user, passwd)
-                .withStrictlyServerHealthy(true)
-                .build();
-            assert false;
-        } catch (Exception e) {
-            System.out.println("expect here");
-            assert e.getMessage().contains("Connection refused (Connection refused)")
-                || e.getMessage().contains("UNAVAILABLE: io exception");
+        } finally {
+            if (pool != null) {
+                pool.close();
+            }
         }
 
-        // start the graphd server
         try {
-            String  cmd = "docker start docker-compose-graphd0-1";
-            Process p   = runtime.exec(cmd);
-            p.waitFor(10, TimeUnit.SECONDS);
-            ProcessUtil.printProcessStatus(cmd, p);
-            Thread.sleep(30000);
-            NebulaPool pool = NebulaPool.builder(addresses, user, passwd)
+            pool = NebulaPool.builder(mixedAddresses, user, passwd)
+                .withStrictlyServerHealthy(true)
+                .build();
+            Assert.fail("strict health check accepted an unavailable server");
+        } catch (Exception e) {
+            Assert.assertTrue(e.getMessage().contains("UNAVAILABLE")
+                              || e.getMessage().contains("Connection refused"));
+        } finally {
+            if (pool != null) {
+                pool.close();
+            }
+        }
+
+        try {
+            pool = NebulaPool.builder(ServerConstant.address, user, passwd)
                 .withStrictlyServerHealthy(true)
                 .build();
             NebulaClient client    = pool.getClient();
             ResultSet    resultSet = client.execute("return 1");
             Assert.assertEquals(resultSet.getErrorCode(), ErrorCode.SUCCESSFUL_COMPLETION);
             pool.returnClient(client);
-            pool.close();
         } catch (Exception e) {
             Assert.fail(e.getMessage());
+        } finally {
+            if (pool != null) {
+                pool.close();
+            }
         }
     }
 
